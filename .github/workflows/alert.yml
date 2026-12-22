@@ -47,7 +47,7 @@ jobs:
         run: python -m pip install 'requests>=2.31,<3'
       - name: Run alert
         run: |
-          python alert.py --mode "${{ github.event.inputs.mode || 'live' }}" --window "${{ github.event.inputs.window || '2d' }}"
+          python Alert.py --mode "${{ github.event.inputs.mode || 'live' }}" --window "${{ github.event.inputs.window || '2d' }}"
         env:
           PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
           PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
