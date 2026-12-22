@@ -98,18 +98,19 @@ def get_reference_dates(history, label, today):
 
 
 def reference_values(quote, history, label, today, required=2):
-    # Yahoo historical bars preferred, with archived evening snapshots as fallback.
+    """Only dated daily closes or saved after-close snapshots are trusted."""
     daily = dict(quote["daily"])
     for date_text, price in get_reference_dates(history, label, today):
         daily.setdefault(date_text, price)
     days = sorted(daily, reverse=True)
     if len(days) < required:
-        raise ValueError(f"Only {len(days)} dated previous closes available; need {required}")
+        raise ValueError(f"Only {len(days)} verified previous closes; need {required}")
     latest = dt.date.fromisoformat(days[0])
+    # Calendar-gap guard covers ordinary weekends, but not every exchange holiday.
     if (today - latest).days > 4:
-        raise ValueError(f"Historical gap to latest close: {days[0]}")
+        raise ValueError(f"Latest close too old: {days[0]}")
     if required == 2 and (latest - dt.date.fromisoformat(days[1])).days > 4:
-        raise ValueError(f"Historical gap: {days[:2]}; cannot assert 2 trading sessions")
+        raise ValueError(f"Gap between reference closes: {days[:2]}")
     return (daily[days[0]], daily[days[1]] if required == 2 else None, days[:required])
 
 
@@ -183,14 +184,16 @@ def main(args):
     changes, details = {}, {}
     for label, quote in quotes.items():
         try:
+            # Never use Yahoo meta previousClose as an unverified baseline.
+            # OMXSPI has dated Yahoo bars; other symbols use saved evening snapshots.
+            prev, prevprev, dates = reference_values(
+                quote, history, label, now.date(),
+                required=1 if mode == "1d" else 2)
+            ref = prev if mode == "1d" else prevprev
             if mode == "1d" and quote["previous_close"] is not None:
-                ref = quote["previous_close"]
-                dates = ["Yahoo meta previousClose (föregående stängning)"]
-            else:
-                prev, prevprev, dates = reference_values(
-                    quote, history, label, now.date(),
-                    required=1 if mode == "1d" else 2)
-                ref = prev if mode == "1d" else prevprev
+                delta = 100 * (quote["previous_close"] / ref - 1)
+                if abs(delta) > 0.15:
+                    print(f"WARNING {label}: Yahoo previousClose differs from verified close by {delta:+.2f}% - ignored")
             changes[label] = 100 * (quote["current"] / ref - 1)
             details[label] = dates
             print(f"{label}: reference dates {dates}, return={changes[label]:+.2f}%")
@@ -228,7 +231,7 @@ def main(args):
         if evening and args.mode == "live":
             print("Evening snapshot run completed; no two-day return yet. History will still be committed.")
             return 0
-        pushover("Börslarm DATAFEL", "Inga index kunde beräknas. Se GitHub Actions-loggen.")
+        print("DATAFEL: Inga index kunde beräknas; see GitHub Actions log")
         return 1
     else:
         print("No alert")
