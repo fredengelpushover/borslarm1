@@ -17,8 +17,8 @@ HEADERS = {"User-Agent": "Mozilla/5.0", "Accept": "application/json"}
 SYMBOLS = {"OMXSPI": "^OMXSPI", "Fastigheter": "^SX35GI",
            "Large": "^OMXSLCGI", "Mid": "^OMXSMCGI", "Small": "^OMXSSCGI"}
 WEIGHTS = {"Large": .30, "Mid": .50, "Small": .20}
-THRESHOLDS = {"1d": {"OMXSPI": 1.4, "Fastigheter": 2.1, "Småbolag": 1.4},
-              "2d": {"OMXSPI": 1.4, "Fastigheter": 2.1, "Småbolag": 1.4}}
+THRESHOLDS = {"1d": {"OMXSPI": 1.4, "Fastigheter": 1.6, "Småbolag": 1.4},
+              "2d": {"OMXSPI": 1.4, "Fastigheter": 1.6, "Småbolag": 1.4}}
 
 
 def read_history():
