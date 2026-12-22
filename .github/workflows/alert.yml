@@ -2,52 +2,52 @@ name: Börslarm
 
 on:
   workflow_dispatch:
-
+    inputs:
+      mode:
+        description: "diagnostic (ingen notis), test_push eller live"
+        type: choice
+        required: true
+        default: diagnostic
+        options:
+          - diagnostic
+          - test_push
+          - live
+      window:
+        description: "Endast för diagnostic: vilken kontroll?"
+        type: choice
+        required: true
+        default: 2d
+        options:
+          - 2d
+          - 1d
+          - evening
   schedule:
     - cron: '*/12 7-11 * * 1-5'
     - cron: '0 18 * * 1-5'
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: borslarm
+  cancel-in-progress: false
 
 jobs:
   alert:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 8
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-
+          python-version: '3.12'
       - name: Install dependencies
-        run: pip install requests
-
-      - name: Run alert1
-        run: python alert1.py
-        env:
-          PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
-          PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
-
-      - name: Run alert2
-        run: python alert2.py
-        env:
-          PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
-          PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
-
-      - name: Run alert3
-        run: python alert3.py
-        env:
-          PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
-          PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
-
-      - name: Commit history
+        run: python -m pip install 'requests>=2.31,<3'
+      - name: Run alert
         run: |
-          git config user.name github-actions
-          git config user.email github-actions@github.com
-          git add history.json
-          git diff --cached --quiet || git commit -m "Update history"
-          git push
+          python alert.py --mode "${{ github.event.inputs.mode || 'live' }}" --window "${{ github.event.inputs.window || '2d' }}"
+        env:
+          PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
+          PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
