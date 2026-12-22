@@ -67,7 +67,19 @@ def fetch(session, label, today):
         day = dt.datetime.fromtimestamp(int(stamp), tz).date()
         if day < today:
             daily[day.isoformat()] = float(close)
-    return {"current": current, "updated": quote_time, "daily": daily}
+    # The one-day baseline is available in Yahoo metadata even for symbols
+    # whose chart endpoint returns no daily historical candles.
+    prev = meta.get("previousClose")
+    if prev is None:
+        prev = meta.get("chartPreviousClose")
+    try:
+        prev = float(prev) if prev is not None else None
+    except (ValueError, TypeError):
+        prev = None
+    if prev is not None and prev <= 0:
+        prev = None
+    return {"current": current, "updated": quote_time, "daily": daily,
+            "previous_close": prev}
 
 
 def get_reference_dates(history, label, today):
@@ -148,7 +160,7 @@ def main(args):
             try:
                 quotes[label] = fetch(session, label, now.date())
                 q = quotes[label]
-                print(f"{label}: current={q['current']:.4f}, updated={q['updated']:%H:%M:%S}, historical bars={len(q['daily'])}")
+                print(f"{label}: current={q['current']:.4f}, previousClose={q['previous_close']}, updated={q['updated']:%H:%M:%S}, historical bars={len(q['daily'])}")
             except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as exc:
                 problems[label] = str(exc)
                 print(f"DATA ERROR {label}: {exc}")
@@ -171,8 +183,14 @@ def main(args):
     changes, details = {}, {}
     for label, quote in quotes.items():
         try:
-            prev, prevprev, dates = reference_values(quote, history, label, now.date(), required=1 if mode == "1d" else 2)
-            ref = prev if mode == "1d" else prevprev
+            if mode == "1d" and quote["previous_close"] is not None:
+                ref = quote["previous_close"]
+                dates = ["Yahoo meta previousClose (föregående stängning)"]
+            else:
+                prev, prevprev, dates = reference_values(
+                    quote, history, label, now.date(),
+                    required=1 if mode == "1d" else 2)
+                ref = prev if mode == "1d" else prevprev
             changes[label] = 100 * (quote["current"] / ref - 1)
             details[label] = dates
             print(f"{label}: reference dates {dates}, return={changes[label]:+.2f}%")
