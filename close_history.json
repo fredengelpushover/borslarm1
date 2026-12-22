@@ -1,0 +1,24 @@
+{
+  "2026-12-22": {
+    "Fastigheter": {
+      "close": 4158.394,
+      "source": "evening_snapshot",
+      "quote_time": "2026-12-22T17:34:56+01:00"
+    },
+    "Large": {
+      "close": 652.0244,
+      "source": "evening_snapshot",
+      "quote_time": "2026-12-22T17:35:11+01:00"
+    },
+    "Mid": {
+      "close": 1027.6213,
+      "source": "evening_snapshot",
+      "quote_time": "2026-12-22T17:35:11+01:00"
+    },
+    "Small": {
+      "close": 589.343,
+      "source": "evening_snapshot",
+      "quote_time": "2026-12-22T17:35:11+01:00"
+    }
+  }
+}
