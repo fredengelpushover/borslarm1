@@ -20,5 +20,27 @@
       "source": "evening_snapshot",
       "quote_time": "2026-12-22T17:35:11+01:00"
     }
+  },
+  "2026-12-23": {
+    "Fastigheter": {
+      "close": 4199.683,
+      "source": "evening_snapshot",
+      "quote_time": "2026-12-23T17:35:05+01:00"
+    },
+    "Large": {
+      "close": 659.9276,
+      "source": "evening_snapshot",
+      "quote_time": "2026-12-23T17:35:05+01:00"
+    },
+    "Mid": {
+      "close": 1033.7682,
+      "source": "evening_snapshot",
+      "quote_time": "2026-12-23T17:35:05+01:00"
+    },
+    "Small": {
+      "close": 596.386,
+      "source": "evening_snapshot",
+      "quote_time": "2026-12-23T17:35:05+01:00"
+    }
   }
 }
