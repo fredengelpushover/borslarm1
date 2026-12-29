@@ -119,15 +119,23 @@ def reference_values(quote, history, label, today, mode):
             print(f'WARNING {label}: using unverified Yahoo previousClose')
             return previous, [], 'Yahoo previousClose (unverified)'
         raise ValueError('No usable previous close')
-    if len(days) < 2:
-        raise ValueError(f'Only {len(days)} verified closes; need 2')
-    latest = dt.date.fromisoformat(days[0])
-    penultimate = dt.date.fromisoformat(days[1])
-    if (today - latest).days > 6:
-        raise ValueError(f'Latest close too old: {days[0]}')
-    if (latest - penultimate).days > 6:
-        raise ValueError(f'Gap between closes: {days[:2]}')
-    return daily[days[1]], days[:2], 'verified'
+    # Two-day return is today's move plus the previous trading day's move.
+    # Require a close for the immediately preceding trading session; never
+    # silently shift the window back when that close is missing.
+    previous_day = today - dt.timedelta(days=1)
+    while previous_day.weekday() >= 5:
+        previous_day -= dt.timedelta(days=1)
+    previous_text = previous_day.isoformat()
+    if previous_text not in daily:
+        raise ValueError(f'Missing previous trading close: {previous_text}')
+    earlier = [day for day in days if day < previous_text]
+    if not earlier:
+        raise ValueError('Missing close before previous trading day')
+    # Holidays may create gaps, but never accept an arbitrarily old close.
+    baseline_day = earlier[0]
+    if (previous_day - dt.date.fromisoformat(baseline_day)).days > 6:
+        raise ValueError(f'Baseline close too old: {baseline_day}')
+    return daily[baseline_day], [previous_text, baseline_day], 'verified'
 
 
 def get_window(now):
