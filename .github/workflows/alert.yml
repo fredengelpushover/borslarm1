@@ -16,8 +16,8 @@ on:
         default: 2d
         options: [2d, 1d, evening]
   schedule:
-    - cron: '*/12 7-11 * * 1-5'
-    - cron: '0 18 * * 1-5'
+  - cron: '30,45 7,8 * * 1-5'
+  - cron: '0 18 * * 1-5'
 
 permissions:
   contents: write
